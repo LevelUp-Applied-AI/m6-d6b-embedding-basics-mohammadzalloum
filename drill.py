@@ -8,12 +8,32 @@ pre-trained GloVe word embeddings.
 import numpy as np
 
 
+import numpy as np
+
+
 def load_glove(filepath):
     """Load pre-trained GloVe vectors from a text file.
 
     Returns a dict mapping each word to a numpy array of shape (50,).
     """
-    pass
+    embeddings = {}
+
+    try:
+        with open(filepath, "r", encoding="utf-8") as file:
+            for line in file:
+                parts = line.strip().split()
+
+                # A valid row should contain: word + 50 numbers.
+                if len(parts) != 51:
+                    continue
+
+                word = parts[0]
+                vector = np.array(parts[1:], dtype=float)
+                embeddings[word] = vector
+    except FileNotFoundError:
+        return {}
+
+    return embeddings
 
 
 def cosine_similarity(vec1, vec2):
@@ -21,7 +41,17 @@ def cosine_similarity(vec1, vec2):
 
     Returns a float in [-1, 1]. If either vector has zero norm, return 0.0.
     """
-    pass
+    vec1 = np.asarray(vec1, dtype=float)
+    vec2 = np.asarray(vec2, dtype=float)
+
+    norm1 = np.linalg.norm(vec1)
+    norm2 = np.linalg.norm(vec2)
+
+    if norm1 == 0 or norm2 == 0:
+        return 0.0
+
+    similarity = np.dot(vec1, vec2) / (norm1 * norm2)
+    return float(np.clip(similarity, -1.0, 1.0))
 
 
 def nearest_neighbors(word, embeddings, n=5):
@@ -30,7 +60,21 @@ def nearest_neighbors(word, embeddings, n=5):
     Returns a list of (word, score) tuples sorted by similarity descending,
     excluding the query word itself.
     """
-    pass
+    if word not in embeddings:
+        return []
+
+    query_vector = embeddings[word]
+    neighbors = []
+
+    for other_word, other_vector in embeddings.items():
+        if other_word == word:
+            continue
+
+        score = cosine_similarity(query_vector, other_vector)
+        neighbors.append((other_word, score))
+
+    neighbors.sort(key=lambda item: item[1], reverse=True)
+    return neighbors[:n]
 
 
 if __name__ == "__main__":
